@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  letter-to-number-cli:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: letter-to-number-cli
+    stdin_open: true
+    tty: true
+    environment:
+      - DOTNET_ENVIRONMENT=Production
+      - TERM=xterm-256color
+    volumes:
+      # Optional: Mount a volume for persistent data or logs
+      - ./logs:/app/logs
+    networks:
+      - letter-to-number-network
+    restart: unless-stopped
+    
+    # Resource limits (optional)
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.5'
+        reservations:
+          memory: 128M
+          cpus: '0.25'
+
+  # Optional: Add a development service for debugging
+  letter-to-number-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: build  # Use the build stage for development
+    container_name: letter-to-number-dev
+    stdin_open: true
+    tty: true
+    environment:
+      - DOTNET_ENVIRONMENT=Development
+      - TERM=xterm-256color
+    volumes:
+      - .:/app/source
+      - ./logs:/app/logs
+    working_dir: /app/source
+    command: dotnet run
+    networks:
+      - letter-to-number-network
+    profiles:
+      - dev
+
+networks:
+  letter-to-number-network:
+    driver: bridge
+    name: letter-to-number-network
+
+volumes:
+  logs:
+    driver: local
